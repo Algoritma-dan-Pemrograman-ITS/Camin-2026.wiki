@@ -1,4 +1,4 @@
-# Daftar Modul dan Materi
+## Daftar Modul dan Materi
 
 ### Modul 1: Front-end
 * [Materi 1]
