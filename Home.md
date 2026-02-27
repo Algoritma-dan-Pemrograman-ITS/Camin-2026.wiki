@@ -1,1 +1,16 @@
-Welcome to the Camin-2026 wiki!
+# Daftar Modul dan Materi
+
+### Modul 1: Front-end
+* [Materi 1]
+* [Materi 2]
+* [Materi 3]
+
+### Modul 2: Back-end
+* [Materi 1]
+* [Materi 2]
+* [Materi 3]
+
+### Modul 2: Artificial Intelligence (AI)
+* [Materi 1]
+* [Materi 2]
+* [Materi 3]
