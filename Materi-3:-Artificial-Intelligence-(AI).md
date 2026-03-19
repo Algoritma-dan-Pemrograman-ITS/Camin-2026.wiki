@@ -1,3 +1,84 @@
 # Pengenalan LLM dan Konsep Injeksi Pengetahuan
+## Pengenalan LLM
+Apakah anda mengenal ChatGPT, Gemini, dan Claude? Contoh-contoh tersebut adalah Large Language Model (LLM). LLM adalah model kecerdasan buatan yang dirancang untuk memahami dan menghasilkan teks seperti manusia. LLM bekerja dengan memprediksi kata berikutnya dalam sebuah urutan berdasarkan data yang telah dilatih. Terdapat berbagai jenis LLM dari yang _proprietary_ seperti ChatGPT, Gemini, dan Claude, hingga _open-source_ seperti Llama, Mistral, dan Qwen. Pada modul ini kita akan membuat sebuah chatbot sederhana menggunakan LLM.
+## Konsep Injeksi Pengetahuan
+Sebelum praktek membuat chatbot, kita perlu memahami konsep injeksi pengetahuan. Injeksi pengetahuan adalah teknik untuk memberikan pengetahuan kepada LLM untuk meningkatkan kemampuannya dalam memahami dan menghasilkan teks. Terdapat berbagai jenis injeksi pengetahuan, antara lain: 
+- Prompt Engineering
+- Retrieval Augmented Generation (RAG)
+- Fine-tuning
+### Prompt Engineering
+Prompt Engineering adalah metode paling sederhana dalam injeksi pengetahuan, yaitu dengan memberikan instruksi kepada LLM untuk menghasilkan teks sesuai dengan yang diinginkan. Berikut adalah contoh prompt engineering:
+**Contoh Injeksi Pengetahuan melalui Prompt:**
+Cara paling mudah membuktikan injeksi pengetahuan ini adalah dengan menanyakan aturan spesifik kurikulum yang mungkin tidak ada dalam data latih umum LLM.
+
+**1. Tanpa Injeksi Pengetahuan (Prompt Biasa)**
+
+<img width="721" height="210" alt="image" src="https://github.com/user-attachments/assets/094a621c-eca1-407d-b6c5-83692599772a" />
+
+**2. Dengan Injeksi Pengetahuan (Lewat Prompt Context)**
+Dengan memberikan konteks di dalam prompt, kita menyuntikkan (injeksi) pengetahuan baru ke dalam "memori jangka pendek" LLM.
+> **User:** "Konteks Kurikulum 2023: 'Mata kuliah Pemrograman Lanjut (IF234201) dapat diambil jika mahasiswa telah lulus mata kuliah Dasar Pemrograman dengan nilai minimal C dan sedang atau telah mengambil Struktur Data.'
+> 
+> Berdasarkan konteks di atas, apa prasyarat untuk mengambil Pemrograman Lanjut?"
+> 
+> **LLM:** "Berdasarkan konteks Kurikulum 2023 yang diberikan, prasyaratnya adalah telah lulus Dasar Pemrograman dengan nilai minimal C, serta sedang atau telah mengambil mata kuliah Struktur Data."
+
+Terdapat beberapa teknik *n-shot prompting* (memberikan contoh dalam prompt) untuk mengarahkan LLM agar menghasilkan output dengan pola tertentu:
+
+**1. Zero-shot Prompting**
+Merupakan teknik di mana kita **tidak memberikan contoh sama sekali** kepada LLM, dan langsung memberikan instruksi atau pertanyaan. LLM diharapkan mampu menjawab langsung berdasarkan pemahaman bahasanya (yang dipelajari selama *training*).
+> **User:** "Tentukan sentimen dari kalimat berikut: 'Pelayanan di restoran ini sangat memuaskan dan makanannya lezat.'"
+> 
+> **LLM:** "Sentimen dari kalimat tersebut adalah Positif."
+
+**2. One-shot Prompting**
+Merupakan teknik di mana kita memberikan **satu contoh** (input beserta output yang diharapkan) sebelum memberikan tugas sesungguhnya. Ini membantu LLM memahami format atau pola jawaban spesifik yang kita inginkan.
+> **User:** 
+> "Teks: 'Film ini sangat membosankan dan alurnya lambat.'
+> Sentimen: Negatif
+> 
+> Teks: 'Saya sangat menyukai desain antarmuka aplikasi terbaru ini.'
+> Sentimen:"
+> 
+> **LLM:** "Positif"
+
+**3. Few-shot Prompting**
+Merupakan teknik di mana kita memberikan **beberapa contoh** (biasanya 2 hingga 5 atau lebih) kepada LLM. Teknik ini sangat dianjurkan untuk tugas yang memiliki pola kompleks atau ketika kita ingin LLM mengadopsi gaya format/klasifikasi yang tidak umum.
+> **User:**
+> "Ulasan: 'Baterainya cepat habis, saya menyesal.' => Kategori: Hardware
+> Ulasan: 'Aplikasinya sering crash saat dibuka.' => Kategori: Software
+> Ulasan: 'Tombol powernya agak keras saat ditekan.' => Kategori: Hardware
+> Ulasan: 'Loading layarnya sangat lama setelah di-update.' => Kategori:"
+> 
+> **LLM:** "Software"
+
+### Retrieval Augmented Generation (RAG)
+Retrieval Augmented Generation (RAG) adalah teknik untuk meningkatkan kemampuan LLM dalam memahami dan menghasilkan teks dengan memberikan pengetahuan tambahan kepada LLM secara dinamis dari database eksternal. RAG bekerja dengan cara mengambil (*retrieve*) informasi dari sumber eksternal (seperti PDF buku panduan akademik, database skripsi, atau web ITS) dan memberikannya kepada LLM sebagai konteks.
+
+<img width="1920" alt="Pitching RSBP" src="https://github.com/user-attachments/assets/56a594e1-617c-4233-b08f-be995e93c222" />
+
+**Contoh Alur RAG pada Kasus Kurikulum:**
+1. **User bertanya:** "Apa prasyarat untuk mengambil mata kuliah Pemrograman Web di Teknik Informatika ITS?"
+2. **Sistem RAG:** Mencari kata kunci "Pemrograman Web" di dokumen PDF kurikulum terbaru.
+3. **Penyusunan Prompt:** Sistem menggabungkan hasil pencarian tadi menjadi prompt: *"Gunakan informasi berikut untuk menjawab: [Data dari PDF: Mata kuliah Pemrograman Web (IF234202) dapat diambil jika mahasiswa telah lulus mata kuliah Dasar Pemrograman dengan nilai minimal C dan sedang atau telah mengambil Struktur Data]. Pertanyaan: Apa prasyarat untuk mengambil Pemrograman Web?"*
+4. **LLM menjawab:** "Berdasarkan kurikulum terbaru, prasyarat untuk mengambil Pemrograman Web adalah telah lulus Dasar Pemrograman dengan nilai minimal C, serta sedang atau telah mengambil mata kuliah Struktur Data."
+
+Tanpa RAG, LLM mungkin akan menjawab: *"Saya tidak memiliki informasi spesifik mengenai detail kurikulum 2023 Teknik Informatika ITS secara mendalam. Biasanya mata kuliah Pemrograman Lanjut memiliki prasyarat Algoritma dan Struktur Data, namun disarankan mengecek buku panduan akademik ITS untuk kepastiannya."*
+### Fine-tuning
+Fine-tuning adalah teknik untuk meningkatkan kemampuan LLM dengan cara "melatih ulang" sebagian model menggunakan dataset spesifik milik kita sendiri. Berbeda dengan *Prompt Engineering* atau *RAG* yang hanya memberikan "memori jangka pendek" lewat konteks, *Fine-tuning* secara permanen mengubah bobot saraf dalam model (memori jangka panjang) agar mengadopsi gaya, format, atau domain pengetahuan baru.
+
+**Contoh Kasus Nyata Penggunaan di Industri:**
+
+**1. Asisten Legal / Medis (Pemahaman Domain Spesifik)**
+Meskipun LLM umum pintar merangkum teks, mereka sering kurang presisi dalam menggunakan jargon hukum atau medis yang sangat spesifik. Perusahaan hukum (*Law Firm*) atau institusi kesehatan sering melakukan *fine-tuning* LLM menggunakan ratusan ribu dokumen kontrak hukum atau rekam medis historis milik mereka.
+Hasilnya: LLM tidak hanya mampu memproses istilah teknis tingkat lanjut, tetapi juga bisa menghasilkan draf audit kontrak atau laporan medis yang format dan gaya bahasanya persis seperti standar profesional di perusahaan tersebut.
+
+**2. Asisten Customer Service dengan *Brand Persona***
+Perusahaan besar (seperti *e-commerce* atau bank) sering ingin AI resolusi keluhan mereka menjawab tidak seperti robot kaku, melainkan dengan *Tone of Voice* khas milik perusahaan. Mereka melakukan *fine-tuning* menggunakan jutaan baris riwayat obrolan dari *agent customer service* manusia terbaik yang mereka miliki.
+Hasilnya: Ketika pelanggan komplain, LLM secara natural memberikan empati, meminta maaf, dan menawarkan solusi dengan gaya komunikasi serta keramahan yang identik dengan standar prosedur agen manusia di perusahaan tersebut.
+
+**Kapan memilih Fine-Tuning dibanding RAG?**
+Pilih *Fine-tuning* jika ingin mengubah **gaya bahasa, format respon, atau menanamkan insting pola tertentu** pada LLM. Pilih *RAG* jika hanya butuh agar LLM bisa **mengakses fakta-fakta terbaru** (seperti jadwal dan aturan kurikulum) tanpa perlu mahal-mahal melatih ulang model setiap semester.
 # Praktik Pembuatan Chatbot dengan LLM
 # Implementasi RAG: Chatbot dengan Pengetahuan Berbasis Dokumen
+<img width="1200" height="567" alt="image" src="https://github.com/user-attachments/assets/43cf4a65-725f-4db6-9d04-5441fabf486b" />
