@@ -92,12 +92,16 @@ Klik tombol **"Sign in with Google"** dan login menggunakan akun Google Anda.
 
 ### Langkah 3: Buat API Key
 Setelah login, Anda akan diarahkan ke halaman API Key. Klik tombol **"Create API Key"** untuk membuat API Key baru.
+<img width="1920" height="1080" alt="Generate API Key" src="https://github.com/user-attachments/assets/3805c43f-fd9b-42ae-8594-252de2b22f66" />
 
 ### Langkah 4: Pilih Project Google Cloud
 Jika Anda memiliki project Google Cloud yang sudah ada, Anda dapat memilih project tersebut. Jika tidak, klik **"Create new project"** untuk membuat project baru.
+<img width="521" height="352" alt="image" src="https://github.com/user-attachments/assets/48227bd5-833e-4c44-a56d-94d28b0669f6" />
+<img width="514" height="253" alt="image" src="https://github.com/user-attachments/assets/8992d6e5-543c-4ca5-9602-babf07fd8ad5" />
 
 ### Langkah 5: Salin API Key
 Setelah API Key berhasil dibuat, klik tombol **"Copy"** untuk menyalin API Key Anda. Simpan API Key ini di tempat yang aman dan **jangan bagikan kepada siapapun**.
+<img width="202" height="94" alt="image" src="https://github.com/user-attachments/assets/b51ae4d1-fada-4974-8c60-0e876c44910a" />
 
 # Implementasi RAG: Chatbot dengan Pengetahuan Berbasis Dokumen
 <img width="1200" height="567" alt="image" src="https://github.com/user-attachments/assets/43cf4a65-725f-4db6-9d04-5441fabf486b" />
