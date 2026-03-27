@@ -80,5 +80,24 @@ Hasilnya: Ketika pelanggan komplain, LLM secara natural memberikan empati, memin
 **Kapan memilih Fine-Tuning dibanding RAG?**
 Pilih *Fine-tuning* jika ingin mengubah **gaya bahasa, format respon, atau menanamkan insting pola tertentu** pada LLM. Pilih *RAG* jika hanya butuh agar LLM bisa **mengakses fakta-fakta terbaru** (seperti jadwal dan aturan kurikulum) tanpa perlu mahal-mahal melatih ulang model setiap semester.
 # Praktik Pembuatan Chatbot dengan LLM
+## Tutorial Mendapatkan API Key Gemini
+
+Untuk membuat chatbot menggunakan LLM, kita memerlukan API Key yang akan digunakan untuk mengakses model LLM. Pada modul ini, kita akan menggunakan **Google Gemini** sebagai LLM yang akan digunakan. Berikut adalah langkah-langkah untuk mendapatkan API Key Gemini:
+
+### Langkah 1: Buka Google AI Studio
+Buka browser dan kunjungi [Google AI Studio](https://aistudio.google.com/app/apikey).
+
+### Langkah 2: Login dengan Akun Google
+Klik tombol **"Sign in with Google"** dan login menggunakan akun Google Anda.
+
+### Langkah 3: Buat API Key
+Setelah login, Anda akan diarahkan ke halaman API Key. Klik tombol **"Create API Key"** untuk membuat API Key baru.
+
+### Langkah 4: Pilih Project Google Cloud
+Jika Anda memiliki project Google Cloud yang sudah ada, Anda dapat memilih project tersebut. Jika tidak, klik **"Create new project"** untuk membuat project baru.
+
+### Langkah 5: Salin API Key
+Setelah API Key berhasil dibuat, klik tombol **"Copy"** untuk menyalin API Key Anda. Simpan API Key ini di tempat yang aman dan **jangan bagikan kepada siapapun**.
+
 # Implementasi RAG: Chatbot dengan Pengetahuan Berbasis Dokumen
 <img width="1200" height="567" alt="image" src="https://github.com/user-attachments/assets/43cf4a65-725f-4db6-9d04-5441fabf486b" />
