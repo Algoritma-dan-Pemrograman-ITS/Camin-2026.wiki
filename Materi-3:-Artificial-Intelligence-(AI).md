@@ -109,13 +109,11 @@ Setelah API Key berhasil dibuat, klik tombol **"Copy"** untuk menyalin API Key A
 
 Sebelum menjalankan kode, kita perlu menyiapkan folder kerja dan menginstal pustaka yang diperlukan agar server Python dapat berjalan.
 
-1. Instalasi Library
-Buka terminal atau command prompt pada direktori project Anda, lalu jalankan perintah berikut:
+1. **Instalasi Library**: Buka terminal atau command prompt pada direktori project Anda, lalu jalankan perintah berikut:
 ```bash
 pip install fastapi uvicorn google-genai python-dotenv
 ```
-2. Membuat File .env
-Buat file baru bernama .env di folder yang sama. File ini digunakan untuk menyimpan API Key agar tidak terekspos di dalam kode program. Isi file tersebut adalah:
+2. **Membuat File .env**: Buat file baru bernama .env di folder yang sama. File ini digunakan untuk menyimpan API Key agar tidak terekspos di dalam kode program. Isi file tersebut adalah:
 ```
 GEMINI_API_KEY=ISI_DENGAN_API_KEY_YANG_SUDAH_DISALIN
 ```
