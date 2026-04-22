@@ -80,7 +80,7 @@ Hasilnya: Ketika pelanggan komplain, LLM secara natural memberikan empati, memin
 **Kapan memilih Fine-Tuning dibanding RAG?**
 Pilih *Fine-tuning* jika ingin mengubah **gaya bahasa, format respon, atau menanamkan insting pola tertentu** pada LLM. Pilih *RAG* jika hanya butuh agar LLM bisa **mengakses fakta-fakta terbaru** (seperti jadwal dan aturan kurikulum) tanpa perlu mahal-mahal melatih ulang model setiap semester.
 # Praktik Pembuatan Chatbot dengan LLM
-## Tutorial Mendapatkan API Key Gemini
+## Tutorial Menggunakan API Key Gemini
 
 Untuk membuat chatbot menggunakan LLM, kita memerlukan API Key yang akan digunakan untuk mengakses model LLM. Pada modul ini, kita akan menggunakan **Google Gemini** sebagai LLM yang akan digunakan. Berikut adalah langkah-langkah untuk mendapatkan API Key Gemini:
 
