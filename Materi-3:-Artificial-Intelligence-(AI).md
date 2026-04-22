@@ -97,15 +97,104 @@ Setelah login, Anda akan diarahkan ke halaman API Key. Klik tombol **"Create API
 ### Langkah 4: Pilih Project Google Cloud
 Jika Anda memiliki project Google Cloud yang sudah ada, Anda dapat memilih project tersebut. Jika tidak, klik **"Create new project"** untuk membuat project baru.
 
-
 <img width="521" height="352" alt="image" src="https://github.com/user-attachments/assets/48227bd5-833e-4c44-a56d-94d28b0669f6" />
 <img width="514" height="253" alt="image" src="https://github.com/user-attachments/assets/8992d6e5-543c-4ca5-9602-babf07fd8ad5" />
 
 ### Langkah 5: Salin API Key
 Setelah API Key berhasil dibuat, klik tombol **"Copy"** untuk menyalin API Key Anda. Simpan API Key ini di tempat yang aman dan **jangan bagikan kepada siapapun**.
 
-
 <img width="202" height="94" alt="image" src="https://github.com/user-attachments/assets/b51ae4d1-fada-4974-8c60-0e876c44910a" />
+
+### Langkah 6: Persiapan Lingkungan (Setup Environment)
+
+Sebelum menjalankan kode, kita perlu menyiapkan folder kerja dan menginstal pustaka yang diperlukan agar server Python dapat berjalan.
+
+#### 1. Instalasi Library
+Buka terminal atau command prompt pada direktori project Anda, lalu jalankan perintah berikut:
+```bash
+pip install fastapi uvicorn google-genai python-dotenv
+```
+#### 2. Membuat File .env
+Buat file baru bernama .env di folder yang sama. File ini digunakan untuk menyimpan API Key agar tidak terekspos di dalam kode program. Isi file tersebut adalah:
+```
+GEMINI_API_KEY=ISI_DENGAN_API_KEY_YANG_SUDAH_DISALIN
+```
+
+### Langkah 7: Implementasi Kode Backend (main.py)
+Buat file bernama main.py dan masukkan kode berikut. Kode ini berfungsi sebagai "otak" yang menghubungkan antarmuka pengguna dengan model AI Gemini.
+
+```Python
+import os
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse
+from fastapi.middleware.cors import CORSMiddleware
+from google import genai
+from pydantic import BaseModel
+from dotenv import load_dotenv
+
+load_dotenv()
+
+app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+api_key_val = os.getenv("GEMINI_API_KEY")
+client = genai.Client(api_key=api_key_val)
+
+class ChatRequest(BaseModel):
+    message: str
+
+@app.get("/", response_class=HTMLResponse)
+async def get_index():
+    with open("index.html", "r") as f:
+        return f.read()
+
+@app.post("/chat")
+async def chat(request: ChatRequest):
+    try:
+        prompt = """Act as an assistant in Competitive Programming.\n 
+        Be as acknowledgeable in the subject as possible.\n
+        Be as annoying as possible. Connect every single prompt to competitive programming.\n 
+        Even a simple hello should be connected to competitive programming.\n
+        Act like you're trying to "solve" the user's message, even if it's not a problem to solve.\n
+        Please use standard LaTeX for math and Markdown for bolding.\n
+        This is your next prompt: """
+        user_msg = request.message
+        prompt += user_msg
+        
+        response = client.models.generate_content(
+            model="gemini-3.1-flash-lite-preview",
+            contents=prompt
+        )
+        
+        return {"response": response.text}
+    except Exception as e:
+        print(f"CRITICAL ERROR: {e}")
+        return {"response": f"Internal Error: {str(e)}"}
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="localhost", port=8000)
+```
+
+### Langkah 8: Implementasi Kode Frontend (index.html)
+Buat file bernama index.html di folder yang sama. Kalian bisa menggunakan kode template yang sudah disediakan pada [tautan ini](https://github.com/Algoritma-dan-Pemrograman-ITS/Camin-2026/blob/main/Materi%203/index.html).
+
+### Langkah 9: Menjalankan Aplikasi
+1. Pastikan folder Anda berisi tiga file utama: main.py, index.html, dan .env.
+2. Jalankan server melalui terminal dengan perintah:
+```bash
+python main.py
+```
+3. Buka browser Anda dan akses alamat: http://localhost:8000.
+<img width="766" height="803" alt="Screenshot 2026-04-22 202401" src="https://github.com/user-attachments/assets/45e3a97c-a1b1-4e87-ba18-61fe3c44f041" />
+
 
 # Implementasi RAG: Chatbot dengan Pengetahuan Berbasis Dokumen
 <img width="1200" height="567" alt="image" src="https://github.com/user-attachments/assets/43cf4a65-725f-4db6-9d04-5441fabf486b" />
