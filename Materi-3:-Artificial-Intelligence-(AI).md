@@ -182,7 +182,7 @@ if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="localhost", port=8000)
 ```
-
+**Note: Kalian bisa eksplorasi model-model yang dapat digunakan pada [link ini](https://ai.google.dev/gemini-api/docs/models).
 ### Langkah 8: Implementasi Kode Frontend (index.html)
 Buat file bernama index.html di folder yang sama. Kalian bisa menggunakan kode template yang sudah disediakan pada [tautan ini](https://github.com/Algoritma-dan-Pemrograman-ITS/Camin-2026/blob/main/Materi%203/index.html).
 
