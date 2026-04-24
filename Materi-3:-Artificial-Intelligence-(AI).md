@@ -82,7 +82,7 @@ Pilih *Fine-tuning* jika ingin mengubah **gaya bahasa, format respon, atau menan
 # Praktik Pembuatan Chatbot dengan LLM
 ## Tutorial Menggunakan API Key Gemini
 
-Untuk membuat chatbot menggunakan LLM, kita memerlukan API Key yang akan digunakan untuk mengakses model LLM. Pada modul ini, kita akan menggunakan **Google Gemini** sebagai LLM yang akan digunakan. Berikut adalah langkah-langkah untuk mendapatkan API Key Gemini:
+Untuk membuat chatbot menggunakan LLM, kita memerlukan API Key yang akan digunakan untuk mengakses model LLM. Pada modul ini, kita akan menggunakan **Google Gemini** sebagai LLM yang akan digunakan. Berikut adalah langkah-langkah untuk mendapatkan API Key Gemini dan mengaplikasikannya:
 
 ### Langkah 1: Buka Google AI Studio
 Buka browser dan kunjungi [Google AI Studio](https://aistudio.google.com/app/apikey).
@@ -167,7 +167,7 @@ async def chat(request: ChatRequest):
         prompt += user_msg
         
         response = client.models.generate_content(
-            model="gemini-3.1-flash-lite-preview",
+            model="gemini-2.5-flash",
             contents=prompt
         )
         
@@ -196,3 +196,457 @@ python main.py
 
 # Implementasi RAG: Chatbot dengan Pengetahuan Berbasis Dokumen
 <img width="1200" height="567" alt="image" src="https://github.com/user-attachments/assets/43cf4a65-725f-4db6-9d04-5441fabf486b" />
+
+Pada bagian ini kita akan mengupgrade chatbot yang sudah dibuat sebelumnya agar bisa **membaca dan memahami isi dokumen PDF**. Setelah upgrade ini, user bisa mengupload PDF (misalnya buku panduan akademik, modul kuliah, atau paper), lalu chatbot akan menjawab pertanyaan berdasarkan isi PDF tersebut.
+
+Kita akan membangunnya **secara bertahap**, tidak sekaligus, agar setiap bagian bisa dipahami dan diuji terlebih dahulu sebelum lanjut ke bagian berikutnya.
+
+## Konsep Dasar yang Perlu Dipahami
+
+Sebelum mulai coding, pahami dulu tiga proses utama yang terjadi di balik RAG:
+
+### 1. Chunking (Memotong Dokumen)
+Dokumen PDF bisa sangat panjang. LLM tidak bisa membaca seluruh isi dokumen sekaligus karena ada batasan panjang teks yang bisa diproses. Solusinya: dokumen dipotong-potong menjadi **chunk** (potongan kecil) berisi ~500 karakter, lalu setiap chunk disimpan secara terpisah.
+
+```
+[Halaman 1 PDF] ->  [Chunk 1: "Bab 1. Pendahuluan..."] 
+                    [Chunk 2: "...definisi algoritma..."]
+                    [Chunk 3: "...kompleksitas waktu..."]
+[Halaman 2 PDF] ->  [Chunk 4: "Bab 2. Sorting..."]
+                    ...
+```
+
+### 2. Embedding (Mengubah Teks Menjadi Angka)
+Komputer tidak bisa langsung membandingkan dua kalimat untuk mengetahui mana yang "mirip". Maka setiap chunk diubah menjadi **vektor/deretan angka** menggunakan model embedding. Chunk yang topiknya mirip akan menghasilkan vektor yang berdekatan secara matematis.
+
+```
+"algoritma sorting"       -> [0.12, -0.45, 0.87, ...]  <-- dekat (mirip)
+"metode pengurutan data"  -> [0.14, -0.43, 0.85, ...]  <-- dekat (mirip)
+"resep masak nasi goreng" -> [-0.91, 0.23, -0.12, ...] <-- jauh (tidak mirip)
+```
+
+### 3. Vector Store (Database Vektor)
+Semua vektor dari setiap chunk disimpan ke dalam **ChromaDB**, sebuah database khusus untuk menyimpan vektor. Ketika user bertanya, pertanyaan juga diubah ke vektor, lalu ChromaDB mencari chunk-chunk yang vektornya paling dekat (paling relevan) dengan pertanyaan tersebut.
+
+### Alur Lengkap RAG
+
+```
+[SAAT UPLOAD PDF]
+PDF -> Potong jadi chunk -> Setiap chunk diubah jadi vektor -> Simpan ke ChromaDB
+
+[SAAT USER CHAT]
+Pertanyaan user -> Ubah jadi vektor -> Cari chunk paling mirip di ChromaDB
+-> Gabungkan chunk ke prompt -> Kirim ke Gemini -> Jawaban
+```
+
+---
+
+## Struktur File Akhir
+
+Setelah semua langkah selesai, folder project kalian akan berisi:
+
+```
+Materi 3/
+├── main.py          <- backend (dimodifikasi)
+├── rag.py           <- logika RAG (file baru)
+├── index.html       <- frontend (dimodifikasi)
+├── .env             <- API key (tidak berubah)
+└── chroma_db/       <- folder database vektor (dibuat otomatis)
+```
+
+---
+
+## Langkah 1: Install Library Tambahan
+
+Jalankan perintah berikut di terminal pada folder project kalian:
+
+```bash
+pip install langchain-community langchain-text-splitters pypdf chromadb sentence-transformers python-multipart
+```
+
+Penjelasan singkat setiap library:
+
+| Library | Fungsi |
+|---------|--------|
+| `langchain-community` | Menyediakan `PyPDFLoader` untuk membaca file PDF |
+| `langchain-text-splitters` | Menyediakan `RecursiveCharacterTextSplitter` untuk memotong teks menjadi chunk |
+| `pypdf` | Dibutuhkan oleh `PyPDFLoader` sebagai mesin pembaca PDF |
+| `chromadb` | Database vektor untuk menyimpan embedding chunk |
+| `sentence-transformers` | Model embedding `all-MiniLM-L6-v2` (berjalan lokal, tidak perlu API key) |
+| `python-multipart` | Dibutuhkan FastAPI agar bisa menerima upload file |
+
+> **Catatan:** Library `sentence-transformers` akan mengunduh model AI berukuran ~90 MB pada **pertama kali digunakan** (bukan saat install). Pastikan koneksi internet tersedia saat pertama kali menjalankan server.
+
+---
+
+## Langkah 2: Bagian Store: Menyimpan PDF ke ChromaDB
+
+Pada langkah ini kita akan membangun **bagian store** dari sistem RAG, yaitu kemampuan untuk:
+1. Menerima file PDF dari user
+2. Memotong isinya menjadi chunk
+3. Mengubah setiap chunk menjadi vektor (embedding)
+4. Menyimpannya ke ChromaDB
+
+### 2a. Buat `rag.py` (Bagian Store)
+
+Buat file baru bernama `rag.py`. Untuk sekarang, kita isi hanya dengan fungsi-fungsi yang berkaitan dengan **penyimpanan**. Fungsi retrieve akan ditambahkan nanti.
+
+```python
+import os
+import tempfile
+import chromadb
+from langchain_community.document_loaders import PyPDFLoader
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from sentence_transformers import SentenceTransformer
+
+COLLECTION_NAME = "documents"
+
+# Variabel global agar model dan koneksi DB tidak dimuat ulang setiap saat
+_model = None
+_client = None
+_collection = None
+
+
+def _get_model():
+    """Memuat model embedding. Hanya dijalankan sekali, lalu disimpan di _model."""
+    global _model
+    if _model is None:
+        _model = SentenceTransformer("all-MiniLM-L6-v2")
+    return _model
+
+
+def _get_collection():
+    """Membuka koneksi ke ChromaDB. Hanya dijalankan sekali, lalu disimpan di _client."""
+    global _client, _collection
+    if _client is None:
+        chroma_path = os.getenv("CHROMA_PATH", "./chroma_db")
+        _client = chromadb.PersistentClient(path=chroma_path)
+        _collection = _client.get_or_create_collection(COLLECTION_NAME)
+    return _collection
+
+
+def has_documents():
+    """Mengembalikan True jika sudah ada dokumen tersimpan di ChromaDB."""
+    return _get_collection().count() > 0
+
+
+def process_pdf(file_bytes: bytes) -> int:
+    """
+    Memproses file PDF: baca -> potong -> embed -> simpan ke ChromaDB.
+    Mengembalikan jumlah chunk yang berhasil disimpan.
+    """
+    # Tulis bytes PDF ke file sementara karena PyPDFLoader membutuhkan path file
+    with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:
+        tmp.write(file_bytes)
+        tmp_path = tmp.name
+
+    try:
+        # Baca PDF menjadi list halaman
+        loader = PyPDFLoader(tmp_path)
+        pages = loader.load()
+
+        # Potong teks menjadi chunk ~500 karakter
+        # chunk_overlap=50 artinya 50 karakter terakhir chunk sebelumnya
+        # diulang di awal chunk berikutnya, agar konteks tidak putus
+        splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
+        chunks = splitter.split_documents(pages)
+
+        # Ambil hanya teks dari setiap chunk (buang yang kosong)
+        texts = [c.page_content for c in chunks if c.page_content.strip()]
+        if not texts:
+            return 0
+
+        # Ubah semua teks menjadi vektor sekaligus
+        embeddings = _get_model().encode(texts).tolist()
+
+        # Buat ID unik untuk setiap chunk
+        ids = [f"chunk_{abs(hash(text + str(i)))}" for i, text in enumerate(texts)]
+
+        # Simpan teks + vektor ke ChromaDB
+        _get_collection().add(documents=texts, embeddings=embeddings, ids=ids)
+
+        return len(texts)
+    finally:
+        # Selalu hapus file sementara meskipun terjadi error
+        os.unlink(tmp_path)
+```
+
+**Penjelasan `chunk_overlap`:** Bayangkan kalimat penting terpotong tepat di tengah antara dua chunk. Dengan overlap 50 karakter, 50 karakter akhir chunk pertama diulang di awal chunk kedua, sehingga konteks tidak hilang di batas potongan.
+
+### 2b. Tambah Endpoint `/upload` ke `main.py`
+
+Buka `main.py` dan lakukan dua perubahan:
+
+**Perubahan 1: Update baris import** (ganti baris `from fastapi import FastAPI, Request`):
+```python
+# Sebelum:
+from fastapi import FastAPI, Request
+
+# Sesudah:
+from fastapi import FastAPI, Request, UploadFile, File
+```
+
+**Perubahan 2: Tambah import dari rag.py** (tambahkan di paling bawah bagian import):
+```python
+from rag import process_pdf, has_documents
+```
+
+**Perubahan 3: Tambah endpoint `/upload`** (tambahkan setelah fungsi `get_index`, sebelum fungsi `chat`):
+```python
+@app.post("/upload")
+async def upload_pdf(file: UploadFile = File(...)):
+    if file.content_type != "application/pdf":
+        return {"error": "File harus berformat PDF"}
+    try:
+        file_bytes = await file.read()
+        chunk_count = process_pdf(file_bytes)
+        return {"message": "PDF berhasil diproses", "chunks": chunk_count}
+    except Exception as e:
+        print(f"UPLOAD ERROR: {e}")
+        return {"error": f"Gagal memproses PDF: {str(e)}"}
+```
+
+### 2d. Jalankan dan Uji Upload
+
+Jalankan server:
+```bash
+python main.py
+```
+
+Buka `http://localhost:8000`, klik **"Upload PDF"**, pilih file PDF, dan tunggu pesan konfirmasi:
+
+```
+nama_file.pdf berhasil diproses (47 chunks)
+```
+
+Kalau muncul angka chunk, berarti PDF berhasil dipotong, di-embed, dan disimpan ke ChromaDB. Folder `chroma_db/` akan muncul otomatis di folder project kalian.
+
+---
+
+## Langkah 3: Melihat Isi ChromaDB
+
+Setelah upload, bagaimana kita tahu data benar-benar tersimpan? Kita bisa mengintip langsung isi ChromaDB menggunakan berbagai tools. Untuk saat ini kita akan menggunakan viewer.py berikut.
+
+## Langkah 4: Bagian Retrieve: Mencari Chunk yang Relevan
+
+Sekarang kita tambahkan fungsi **retrieve** ke `rag.py`. Fungsi ini yang akan dipanggil setiap kali user mengirim pesan, tugasnya mencari chunk paling relevan dari ChromaDB berdasarkan pertanyaan user.
+
+### 4a. Tambah Fungsi `retrieve` ke `rag.py`
+
+Tambahkan fungsi berikut **di bagian paling bawah** `rag.py`:
+
+```python
+def retrieve(query: str, top_k: int = 3) -> str:
+    """
+    Mencari chunk paling relevan dengan query dari ChromaDB.
+    Mengembalikan teks gabungan dari top_k chunk teratas.
+    """
+    collection = _get_collection()
+
+    # Jika database kosong, tidak perlu dicari
+    if collection.count() == 0:
+        return ""
+
+    # Ubah pertanyaan user menjadi vektor
+    query_embedding = _get_model().encode([query]).tolist()
+
+    # Minta ChromaDB mengembalikan n chunk paling mirip
+    # min() dipakai agar tidak error jika chunk < top_k
+    n = min(top_k, collection.count())
+    results = collection.query(query_embeddings=query_embedding, n_results=n)
+
+    # results["documents"] berbentuk list of list karena bisa batch query
+    # kita ambil [0] karena hanya ada 1 query
+    chunks = results["documents"][0]
+
+    # Gabungkan semua chunk menjadi satu string dengan pemisah baris kosong
+    return "\n\n".join(chunks)
+```
+
+### 4b. Uji Retrieval Secara Langsung
+
+Sebelum menghubungkannya ke chatbot, kita bisa menguji fungsi retrieve langsung dari terminal. Buat file sementara `test_retrieve.py`:
+
+```python
+from rag import retrieve
+
+# Ganti pertanyaan ini dengan sesuatu yang ada di PDF yang sudah kalian upload
+pertanyaan = "Apa itu algoritma sorting?"
+
+hasil = retrieve(pertanyaan, top_k=3)
+
+print(f"Pertanyaan: {pertanyaan}")
+print("=" * 50)
+print("Chunk paling relevan yang ditemukan:")
+print(hasil)
+```
+
+Jalankan:
+```bash
+python test_retrieve.py
+```
+
+Jika output menampilkan potongan teks dari PDF yang relevan dengan pertanyaan, berarti sistem retrieval bekerja dengan benar. Jika hasilnya tidak relevan, coba ganti pertanyaan dengan kata-kata yang lebih sesuai isi PDF.
+
+> **Tips:** File `test_retrieve.py` juga hanya untuk keperluan uji coba. Setelah selesai bisa dihapus.
+
+---
+
+## Langkah 5: Bagian Generation: Menghubungkan ke LLM
+
+Ini adalah langkah terakhir: menghubungkan hasil retrieval ke Gemini sehingga jawaban chatbot **didasarkan pada isi PDF**, bukan hanya pengetahuan umum model.
+
+### 5a. Update Import di `main.py`
+
+Perbarui baris import dari `rag` di `main.py` dengan tambahkan `retrieve`:
+
+```python
+# Sebelum:
+from rag import process_pdf, has_documents
+
+# Sesudah:
+from rag import process_pdf, retrieve, has_documents
+```
+
+### 5b. Modifikasi Fungsi `chat` di `main.py`
+
+Ganti seluruh fungsi `chat` yang ada dengan versi baru berikut:
+
+```python
+@app.post("/chat")
+async def chat(request: ChatRequest):
+    try:
+        personality = (
+            "Act as an assistant in Competitive Programming.\n"
+            "Be as acknowledgeable in the subject as possible.\n"
+            "Be as annoying as possible. Connect every single prompt to competitive programming.\n"
+            "Even a simple hello should be connected to competitive programming.\n"
+            "Act like you're trying to 'solve' the user's message, even if it's not a problem to solve.\n"
+            "Please use standard LaTeX for math and Markdown for bolding.\n"
+        )
+
+        user_msg = request.message
+
+        if has_documents():
+            # Mode RAG: ada dokumen tersimpan
+            # Ambil chunk relevan lalu sisipkan sebagai konteks ke prompt
+            context = retrieve(user_msg)
+            prompt = (
+                f"{personality}\n"
+                f"Berikut konteks dari dokumen yang relevan:\n{context}\n\n"
+                f"Pertanyaan: {user_msg}"
+            )
+        else:
+            # Mode Fallback: belum ada dokumen, gunakan prompt biasa
+            prompt = f"{personality}This is your next prompt: {user_msg}"
+
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt
+        )
+
+        return {"response": response.text}
+    except Exception as e:
+        print(f"CRITICAL ERROR: {e}")
+        return {"response": f"Internal Error: {str(e)}"}
+```
+
+**Apa yang berubah?** Fungsi `chat` sekarang memiliki dua jalur:
+
+```
+Ada dokumen di ChromaDB?
+    ├── YA  -> retrieve() -> gabungkan ke prompt -> kirim ke LLM  [MODE RAG]
+    └── TIDAK -> prompt lama -> kirim ke LLM                      [MODE FALLBACK]
+```
+
+Personality chatbot Competitive Programming **tetap ada di kedua jalur** yang berbeda hanya ada tidaknya konteks dari PDF.
+
+### 5c. Hasil Akhir `main.py`
+
+Untuk referensi, berikut keseluruhan `main.py` setelah semua perubahan:
+
+```python
+import os
+from fastapi import FastAPI, Request, UploadFile, File
+from fastapi.responses import HTMLResponse
+from fastapi.middleware.cors import CORSMiddleware
+from google import genai
+from pydantic import BaseModel
+from dotenv import load_dotenv
+from rag import process_pdf, retrieve, has_documents
+
+load_dotenv()
+
+app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+api_key_val = os.getenv("GEMINI_API_KEY")
+client = genai.Client(api_key=api_key_val)
+
+class ChatRequest(BaseModel):
+    message: str
+
+@app.get("/", response_class=HTMLResponse)
+async def get_index():
+    with open("index.html", "r") as f:
+        return f.read()
+
+@app.post("/upload")
+async def upload_pdf(file: UploadFile = File(...)):
+    if file.content_type != "application/pdf":
+        return {"error": "File harus berformat PDF"}
+    try:
+        file_bytes = await file.read()
+        chunk_count = process_pdf(file_bytes)
+        return {"message": "PDF berhasil diproses", "chunks": chunk_count}
+    except Exception as e:
+        print(f"UPLOAD ERROR: {e}")
+        return {"error": f"Gagal memproses PDF: {str(e)}"}
+
+@app.post("/chat")
+async def chat(request: ChatRequest):
+    try:
+        personality = (
+            "Act as an assistant in Competitive Programming.\n"
+            "Be as acknowledgeable in the subject as possible.\n"
+            "Be as annoying as possible. Connect every single prompt to competitive programming.\n"
+            "Even a simple hello should be connected to competitive programming.\n"
+            "Act like you're trying to 'solve' the user's message, even if it's not a problem to solve.\n"
+            "Please use standard LaTeX for math and Markdown for bolding.\n"
+        )
+
+        user_msg = request.message
+
+        if has_documents():
+            context = retrieve(user_msg)
+            prompt = (
+                f"{personality}\n"
+                f"Berikut konteks dari dokumen yang relevan:\n{context}\n\n"
+                f"Pertanyaan: {user_msg}"
+            )
+        else:
+            prompt = f"{personality}This is your next prompt: {user_msg}"
+
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt
+        )
+
+        return {"response": response.text}
+    except Exception as e:
+        print(f"CRITICAL ERROR: {e}")
+        return {"response": f"Internal Error: {str(e)}"}
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="localhost", port=8000)
+```
+
+---
