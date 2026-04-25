@@ -406,7 +406,7 @@ async def upload_pdf(file: UploadFile = File(...)):
         return {"error": f"Gagal memproses PDF: {str(e)}"}
 ```
 
-### 2d. Jalankan dan Uji Upload
+### 2c. Jalankan dan Uji Upload
 
 Jalankan server:
 ```bash
@@ -425,7 +425,7 @@ Kalau muncul angka chunk, berarti PDF berhasil dipotong, di-embed, dan disimpan 
 
 ## Langkah 3: Melihat Isi ChromaDB
 
-Setelah upload, bagaimana kita tahu data benar-benar tersimpan? Kita bisa mengintip langsung isi ChromaDB menggunakan berbagai tools. Untuk saat ini kita akan menggunakan viewer.py berikut.
+Setelah upload, bagaimana kita tahu data benar-benar tersimpan? Kita bisa mengintip langsung isi ChromaDB menggunakan berbagai tools. Untuk saat ini kita akan menggunakan [viewer.py](https://github.com/Algoritma-dan-Pemrograman-ITS/Camin-2026/blob/main/Materi%203/viewer.py) berikut.
 
 ## Langkah 4: Bagian Retrieve: Mencari Chunk yang Relevan
 
